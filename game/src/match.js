@@ -249,6 +249,10 @@ export class Match {
         this.shots[team] += 1;
         if (this.onKick) this.onKick(1);
       },
+      onPass: (team) => {
+        this.passes[team] += 1;
+        if (this.onKick) this.onKick(0.4);
+      },
     };
 
     // The human's player follows the keys and the mouse; everyone else thinks.

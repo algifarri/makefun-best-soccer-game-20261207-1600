@@ -88,6 +88,7 @@ export function makePlayer(teamIndex, slot, home) {
     stamina: 100,
     kickTimer: 0,
     tackleTimer: 0,
+    passTimer: 0, // a player who just passed holds the ball a beat before passing again
     controlled: false,
     hasBall: false,
     runPhase: 0,
@@ -116,6 +117,7 @@ export function stepPlayer(player, move, sprinting, dt) {
   }
   if (player.kickTimer > 0) player.kickTimer -= dt;
   if (player.tackleTimer > 0) player.tackleTimer -= dt;
+  if (player.passTimer > 0) player.passTimer -= dt;
   if (player.dive > 0) player.dive -= dt;
 }
 

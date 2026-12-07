@@ -73,7 +73,7 @@ export function decidePlayer(player, ctx) {
     const lineX = team.attack === 1 ? PITCH.x + 26 : PITCH.x + PITCH.width - 26;
     const guardY = PITCH.y + PITCH.height / 2 + (ball.y - (PITCH.y + PITCH.height / 2)) * 0.42;
     const ballSpeed = Math.hypot(ball.vx, ball.vy);
-    const shotAtMe = ballSpeed > 420 && Math.abs(ball.vy) < 500 && distance(ball.x, ball.y, ownGoal.x, ownGoal.y) < 380;
+    const shotAtMe = ballSpeed > 360 && Math.abs(ball.vy) < 500 && distance(ball.x, ball.y, ownGoal.x, ownGoal.y) < 460;
     let move = { x: 0, y: 0 };
     if (shotAtMe && player.dive <= 0) {
       player.dive = 0.55;
@@ -91,8 +91,10 @@ export function decidePlayer(player, ctx) {
     move = { x: (dx / len) * arrive, y: (dy / len) * arrive };
     if (ballDist < 34 && canKick(player, ball)) {
       const target = bestPassTarget(players, player.team, ball);
-      if (target) kickBall(ball, player, angleTo(ball.x, ball.y, target.x, target.y), 430);
-      else kickBall(ball, player, angleTo(ball.x, ball.y, targetGoal.x, targetGoal.y), 520, 120);
+      if (target) {
+        kickBall(ball, player, angleTo(ball.x, ball.y, target.x, target.y), 430);
+        if (ctx.onPass) ctx.onPass(player.team);
+      } else kickBall(ball, player, angleTo(ball.x, ball.y, targetGoal.x, targetGoal.y), 520, 120);
       return { move, sprint: false, shoot: false, pass: false };
     }
     return { move, sprint: false, shoot: false, pass: false };
@@ -128,19 +130,21 @@ export function decidePlayer(player, ctx) {
     const nearestFoe = players
       .filter((p) => p.team !== player.team)
       .reduce((best, p) => Math.min(best, distance(p.x, p.y, ball.x, ball.y)), Infinity);
-    const inRange = goalDist < 330 * difficulty;
+    const inRange = goalDist < 280 * difficulty;
     const angleGood = Math.abs(((goalAngle - player.facing + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 1.1;
-    if (inRange && (angleGood || goalDist < 190)) {
-      const aim = goalAngle + (rng() - 0.5) * 0.16;
+    if (inRange && (angleGood || goalDist < 170)) {
+      const aim = goalAngle + (rng() - 0.5) * 0.24;
       const chip = goalDist > 230;
       kickBall(ball, player, aim, chip ? 640 : 760, chip ? 320 : 190);
       if (ctx.onShot) ctx.onShot(player.team);
       return { move, sprint: false, shoot: true, pass: false };
     }
-    if (nearestFoe < 70 && rng() < 0.5) {
+    if (nearestFoe < 70 && player.passTimer <= 0 && rng() < 0.5) {
       const target = bestPassTarget(players, player.team, ball);
       if (target) {
         kickBall(ball, player, angleTo(ball.x, ball.y, target.x, target.y), 430);
+        player.passTimer = 1.5;
+        if (ctx.onPass) ctx.onPass(player.team);
         return { move, sprint: false, shoot: false, pass: true };
       }
     }

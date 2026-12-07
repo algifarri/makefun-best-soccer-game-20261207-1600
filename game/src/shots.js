@@ -20,6 +20,9 @@ function autopilotFrame(match) {
     onShot: (team) => {
       match.shots[team] += 1;
     },
+    onPass: (team) => {
+      match.passes[team] += 1;
+    },
   };
   const human = {
     move: { x: 0, y: 0 },
@@ -70,7 +73,9 @@ export function stageShot(name, match) {
   }
   if (name === 'cover') {
     // Play a while: a real second-half midfield battle, clock running.
-    runUntil(match, (m) => m.clock > 34 && m.screen === SCREEN_PLAY, 40);
+    // Celebrations eat sim time without advancing the clock, so the
+    // budget is generous; the scene only ends on open play.
+    runUntil(match, (m) => m.clock > 34 && m.screen === SCREEN_PLAY, 100);
     return;
   }
   if (name === 'attack') {
@@ -86,7 +91,8 @@ export function stageShot(name, match) {
           m.shots[0] > shotsAtStart &&
           speed > 450 &&
           ball.vx > 250 &&
-          ball.x > PITCH.x + PITCH.width - 480;
+          ball.x > PITCH.x + PITCH.width - 480 &&
+          ball.x < PITCH.x + PITCH.width - 150;
         return m.screen === SCREEN_PLAY && shotInFlight;
       },
       115,
@@ -101,8 +107,9 @@ export function stageShot(name, match) {
         60,
       );
     } else {
-      // Let the shot travel toward the goal so the keeper is reacting.
-      for (let i = 0; i < 12; i += 1) {
+      // Let the shot travel toward the goal so the keeper is reacting,
+      // but stop well before it can reach the line.
+      for (let i = 0; i < 6; i += 1) {
         if (match.screen !== SCREEN_PLAY) break;
         autopilotFrame(match);
       }
@@ -132,7 +139,9 @@ export function stageShot(name, match) {
     return;
   }
   if (name === 'fulltime') {
-    runUntil(match, (m) => m.screen === SCREEN_FULLTIME, 130);
+    // A whole match is 120 seconds of play plus every goal celebration
+    // and restart, so the scene needs a generous step budget.
+    runUntil(match, (m) => m.screen === SCREEN_FULLTIME, 300);
     return;
   }
   runUntil(match, (m) => m.clock > 10 && m.screen === SCREEN_PLAY, 20);
